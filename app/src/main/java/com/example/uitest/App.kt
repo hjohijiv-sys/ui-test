@@ -1,6 +1,7 @@
 package com.example.uitest
 
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
@@ -94,6 +95,7 @@ fun CaptureApp() {
 @Composable
 private fun Screen() {
     val context = LocalContext.current
+    val density = LocalDensity.current.density
     val reduced = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
@@ -118,6 +120,8 @@ private fun Screen() {
     val panelScroll = rememberScrollState()
     val duration = if (reduced) 0 else 520
     val easing = CubicBezierEasing(.65f, 0f, .35f, 1f)
+
+    BackHandler(enabled = open) { open = false }
 
     fun geometry() {
         val f = orbit.frame ?: return
