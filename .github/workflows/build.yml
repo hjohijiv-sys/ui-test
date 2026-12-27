@@ -1,0 +1,43 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Compilar
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Publicar status
+        if: always()
+        env:
+          RESULT: ${{ job.status }}
+        run: |
+          mkdir /tmp/status && cd /tmp/status
+          { echo "$RESULT $GITHUB_SHA run=$GITHUB_RUN_ID"; grep -E '^e:|error:|What went wrong|BUILD' -A3 "$GITHUB_WORKSPACE/build.log" | head -n 120; } > status.txt || true
+          git init -q -b build-status
+          git add status.txt
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm status
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" build-status
